@@ -65,7 +65,8 @@ function status(overrides: Record<string, unknown> = {}) {
 }
 
 function completed() {
-  return status({
+  return {
+    ...status(),
     status: 'completed',
     attemptCount: 1,
     updatedAt: '2026-10-02T08:00:05+00:00',
@@ -94,8 +95,33 @@ function completed() {
     },
     resultAccess: { reference: 'opaque-reference', expiresAt: '2026-10-02T08:05:05+00:00' },
     guidance: { code: 'completed', poll: false },
-  })
+  }
 }
+
+it('accepts delayed settlement after private expiry only without result access', () => {
+  const fixture = completed()
+  const expiresAt = '2026-10-02T08:00:04+00:00'
+  const expired = {
+    ...fixture,
+    result: { ...fixture.result, expiresAt },
+    resultAccess: null,
+    guidance: { code: 'result_expired', poll: false },
+  }
+  expect(parseAiImageJobStatus(JSON.stringify(expired), CLIENT_ID, JOB_ID).result?.expiresAt).toBe(expiresAt)
+  const beforeJob = {
+    ...expired,
+    result: { ...expired.result, expiresAt: '2026-10-02T07:59:59+00:00' },
+  }
+
+  expect(() => parseAiImageJobStatus(JSON.stringify(beforeJob), CLIENT_ID, JOB_ID)).toThrow(AiImageContractError)
+
+  const eligible = {
+    ...fixture,
+    result: { ...fixture.result, expiresAt },
+    resultAccess: { ...fixture.resultAccess, expiresAt },
+  }
+  expect(() => parseAiImageJobStatus(JSON.stringify(eligible), CLIENT_ID, JOB_ID)).toThrow(AiImageContractError)
+})
 
 describe('AI image closed adapters', () => {
   beforeEach(() => {

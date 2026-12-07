@@ -199,4 +199,23 @@ describe('AI image page', () => {
     expect(screen.getByText(/not attached to a product/i)).toBeVisible()
     expect(screen.queryByRole('button', { name: /apply|save|attach/i })).not.toBeInTheDocument()
   })
+
+  it('renders completed billing evidence without a preview action after the private deadline', () => {
+    const job = completedJob()
+
+    if (!job.result) {
+      throw new Error('Expected a completed result fixture')
+    }
+
+    job.result.expiresAt = '2026-10-02T08:00:04+00:00'
+    job.guidance = { code: 'result_expired', poll: false }
+    mocks.tracker.mockReturnValue({
+      state: { phase: 'completed', job, lastCheckedAt: 1, message: 'Completed.', retryAfterUntil: null, previewPhase: 'expired', previewUrl: null },
+      checkStatus: vi.fn(), viewResult: vi.fn(), clear: vi.fn(),
+    })
+    renderRoute(`/ai/image-jobs/${JOB_ID}`)
+    expect(screen.getByText('2.0000 abstract credits')).toBeVisible()
+    expect(screen.getByText('The completed private result is expired or unavailable.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'View result' })).not.toBeInTheDocument()
+  })
 })

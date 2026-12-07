@@ -345,8 +345,9 @@ export function parseAiImageJobStatus(body: string, expectedClientId: string, ex
             ? validFailedState
             : attemptCount > 0 && Boolean(processingStartedAt) && canonicalUnknownCompletion && reservation.state === 'active' && reservation.actualCredits === null && !result && !resultAccess
   if (!validState) invalid('Job state evidence is impossible')
+  const expiredWithoutAccess = guidance.code === 'result_expired' && !resultAccess
   if (result && (!completedAt || result.createdAt !== completedAt || at(result.observedAt) > at(result.createdAt) ||
-      at(result.expiresAt) <= at(result.createdAt) || at(updatedAt) < at(result.createdAt)))
+      at(result.expiresAt) <= at(createdAt) || (!expiredWithoutAccess && at(result.expiresAt) <= at(result.createdAt)) || at(updatedAt) < at(result.createdAt)))
     invalid('result timestamp evidence is inconsistent')
   if (status === 'completed' && reservation.committedAt !== completedAt)
     invalid('completed reservation evidence is inconsistent')
